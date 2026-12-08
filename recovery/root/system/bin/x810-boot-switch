@@ -1,0 +1,117 @@
+#!/system/bin/sh
+# x810-boot-switch — cambio de arranque Android <-> Linux desde OrangeFox (SM-X810 / gts9pwifi).
+# Compatible con tab-companion (github.com/iamSlightlyWind/tab-companion):
+#   mismos sets en linuxroot:/var/lib/x810-boot-sets/{android,fedora}/{boot,init_boot,vendor_boot,dtbo}.img
+#   mismas comprobaciones que x810-boot-switch-core: tamaño exacto de imagen y partición,
+#   escritura solo de esas 4 particiones y verificación byte a byte tras escribir.
+# Nunca toca recovery, vbmeta, super ni userdata.
+#
+# Uso: x810-boot-switch status | list | stage android|fedora | mount | umount
+
+MNT=/linuxroot
+SETS="$MNT/var/lib/x810-boot-sets"
+PARTS="boot init_boot vendor_boot dtbo"
+
+die() { echo "ERROR: $*" >&2; exit 1; }
+
+size_of() {  # tamaño esperado (igual que PARTS en x810-boot-switch-core)
+    case "$1" in
+        boot|vendor_boot) echo 100663296 ;;
+        init_boot) echo 8388608 ;;
+        dtbo) echo 16777216 ;;
+    esac
+}
+
+blkdev() {
+    for d in /dev/block/bootdevice/by-name /dev/block/by-name; do
+        [ -e "$d/$1" ] && { readlink -f "$d/$1"; return 0; }
+    done
+    return 1
+}
+
+sha() {  # sha256 de los primeros $2 bytes de $1
+    if command -v sha256sum >/dev/null 2>&1; then
+        head -c "$2" "$1" | sha256sum | cut -d' ' -f1
+    else
+        head -c "$2" "$1" | busybox sha256sum | cut -d' ' -f1
+    fi
+}
+
+check_device() {
+    dev=$(getprop ro.product.device); model=$(getprop ro.product.model)
+    case "$dev" in gts9p|gts9pwifi) ;; *) die "dispositivo '$dev' no es gts9p/gts9pwifi" ;; esac
+    lr=$(blkdev linuxroot) || die "no existe la partición linuxroot"
+    [ "$lr" = /dev/block/sda35 ] || die "linuxroot es $lr, se esperaba /dev/block/sda35"
+    for p in $PARTS; do
+        b=$(blkdev "$p") || die "no existe la partición $p"
+        s=$(blockdev --getsize64 "$b") || die "no se pudo leer el tamaño de $p"
+        [ "$s" = "$(size_of "$p")" ] || die "$p mide $s bytes, se esperaban $(size_of "$p")"
+    done
+}
+
+do_mount() {
+    mountpoint -q "$MNT" 2>/dev/null && return 0
+    mkdir -p "$MNT"
+    mount -t ext4 -o rw /dev/block/sda35 "$MNT" || die "no se pudo montar linuxroot en $MNT"
+}
+
+set_complete() {  # 0 si el set $1 tiene las 4 imágenes con el tamaño exacto
+    for p in $PARTS; do
+        f="$SETS/$1/$p.img"
+        [ -f "$f" ] || return 1
+        [ "$(stat -c %s "$f")" = "$(size_of "$p")" ] || return 1
+    done
+}
+
+cmd_list() {
+    check_device; do_mount
+    [ -d "$SETS" ] || die "no hay sets en $SETS (créalos con tab-companion)"
+    for d in "$SETS"/*/; do
+        [ -d "$d" ] || continue
+        n=$(basename "$d")
+        label=""; [ -f "$d/name" ] && label=" ($(head -n1 "$d/name"))"
+        if set_complete "$n"; then echo "  $n$label: completo"; else echo "  $n$label: INCOMPLETO o tamaños incorrectos"; fi
+    done
+}
+
+cmd_status() {
+    check_device; do_mount
+    match=""
+    for n in android fedora; do
+        set_complete "$n" || continue
+        same=1
+        for p in $PARTS; do
+            s=$(size_of "$p")
+            [ "$(sha "$(blkdev "$p")" "$s")" = "$(sha "$SETS/$n/$p.img" "$s")" ] || { same=0; break; }
+        done
+        [ $same = 1 ] && match="$n"
+    done
+    echo "Sets disponibles:"; cmd_list
+    if [ -n "$match" ]; then echo "Arranque actual: set '$match'"; else echo "Arranque actual: no coincide con ningún set guardado"; fi
+}
+
+cmd_stage() {
+    name="$1"
+    case "$name" in android|fedora) ;; *) die "elige android o fedora" ;; esac
+    check_device; do_mount
+    set_complete "$name" || die "el set '$name' falta o tiene imágenes de tamaño incorrecto en $SETS/$name"
+    for p in $PARTS; do
+        f="$SETS/$name/$p.img"; b=$(blkdev "$p"); s=$(size_of "$p")
+        echo "Escribiendo $p…"
+        dd if="$f" of="$b" bs=4M conv=fsync 2>/dev/null || die "fallo al escribir $p"
+        sync
+        [ "$(sha "$b" "$s")" = "$(sha "$f" "$s")" ] || die "$p: la verificación no coincide. NO reinicies; vuelve a ejecutar stage."
+        echo "$p: verificado"
+    done
+    echo "Completo: set '$name' escrito. No se ha reiniciado."
+}
+
+case "${1:-}" in
+    status) cmd_status ;;
+    list) cmd_list ;;
+    stage) cmd_stage "${2:-}" ;;
+    android|fedora|linux) n="$1"; [ "$n" = linux ] && n=fedora; cmd_stage "$n" ;;
+    mount) check_device; do_mount; echo "linuxroot montado en $MNT" ;;
+    umount) umount "$MNT" && echo "linuxroot desmontado" ;;
+    *) echo "Uso: x810-boot-switch status | list | stage android|fedora | mount | umount"; exit 1 ;;
+esac

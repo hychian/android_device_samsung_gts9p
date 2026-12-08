@@ -18,12 +18,12 @@ $(call inherit-product, device/samsung/gts9p/device.mk)
 PRODUCT_DEVICE := gts9p
 PRODUCT_NAME := twrp_gts9p
 PRODUCT_BRAND := samsung
-PRODUCT_MODEL := SM-X816B
+PRODUCT_MODEL := SM-X810
 PRODUCT_MANUFACTURER := samsung
 
 PRODUCT_GMS_CLIENTID_BASE := android-samsung
 
 PRODUCT_BUILD_PROP_OVERRIDES += \
-    PRIVATE_BUILD_DESC="gts9pxxx-user 13 TP1A.220624.014 X710XXS1BWL7 release-keys"
+    PRIVATE_BUILD_DESC="gts9pwifixx-user 13 TP1A.220624.014 X810XXU5CYD9 release-keys"
 
-BUILD_FINGERPRINT := samsung/gts9pxxx/gts9p:13/TP1A.220624.014/X710XXS1BWL7:user/release-keys
+BUILD_FINGERPRINT := samsung/gts9pwifixx/gts9pwifi:13/TP1A.220624.014/X810XXU5CYD9:user/release-keys
