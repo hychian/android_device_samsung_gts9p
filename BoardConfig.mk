@@ -131,7 +131,7 @@ TW_MAX_BRIGHTNESS := 395
 TW_DEFAULT_BRIGHTNESS := 180
 TW_CUSTOM_CPU_TEMP_PATH := /sys/class/thermal/thermal_zone50/temp
 TW_THEME := portrait_hdpi
-TW_EXTRA_LANGUAGES := true
+# TW_EXTRA_LANGUAGES: off (CJK font no cabe en 105 MiB); es-ES va en recovery/root/twres/languages
 TW_SCREEN_BLANK_ON_BOOT := true
 TW_INPUT_BLACKLIST := "hbtp_vm"
 TW_USE_TOOLBOX := true
