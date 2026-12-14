@@ -18,6 +18,7 @@
 /recovery/root/vendor/lib64/libkeymasterdeviceutils.so
 /recovery/root/vendor/lib64/vendor.samsung.hardware.keymint-V2-ndk.so
 /recovery/root/vendor/lib64/libcrypto-v33.so
+/recovery/root/vendor/lib64/libbase_shim.so
 /recovery/root/system/bin/android.hardware.gatekeeper@1.0-service
 /recovery/root/vendor/lib64/hw/android.hardware.gatekeeper@1.0-impl.so
 /recovery/root/vendor/lib64/hw/gatekeeper.mdfpp.so
@@ -53,3 +54,11 @@
 /recovery/root/vendor/lib64/libcppbor.so
 /recovery/root/vendor/lib64/libjsoncpp.so
 /recovery/root/vendor/lib64/libhardware_legacy.so
+/recovery/root/vendor/lib64/android.hardware.keymaster@3.0.so
+/recovery/root/vendor/lib64/android.hidl.memory.token@1.0.so
+/recovery/root/vendor/lib64/android.system.suspend-V1-ndk.so
+/recovery/root/vendor/lib64/libaconfig_storage_read_api_cc.so
+/recovery/root/vendor/lib64/libcppcose_rkp.so
+/recovery/root/vendor/lib64/libkeymaster_messages.so
+/recovery/root/vendor/lib64/libsoft_attestation_cert.so
+/recovery/root/vendor/lib64/server_configurable_flags.so

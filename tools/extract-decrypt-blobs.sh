@@ -39,6 +39,7 @@ REQUIRED=(
     lib64/libkeymasterdeviceutils.so:vendor/lib64/libkeymasterdeviceutils.so
     lib64/vendor.samsung.hardware.keymint-V2-ndk.so:vendor/lib64/vendor.samsung.hardware.keymint-V2-ndk.so
     lib64/libcrypto-v33.so:vendor/lib64/libcrypto-v33.so
+    lib64/libbase_shim.so:vendor/lib64/libbase_shim.so
     # Gatekeeper (AOSP HIDL service + Samsung mdfpp HAL)
     bin/hw/android.hardware.gatekeeper@1.0-service:system/bin/android.hardware.gatekeeper@1.0-service
     lib64/hw/android.hardware.gatekeeper@1.0-impl.so:vendor/lib64/hw/android.hardware.gatekeeper@1.0-impl.so
@@ -83,6 +84,15 @@ OPTIONAL=(
     lib64/libcppbor.so
     lib64/libjsoncpp.so
     lib64/libhardware_legacy.so
+    # second level (NEEDED by the AOSP libraries above)
+    lib64/android.hardware.keymaster@3.0.so
+    lib64/android.hidl.memory.token@1.0.so
+    lib64/android.system.suspend-V1-ndk.so
+    lib64/libaconfig_storage_read_api_cc.so
+    lib64/libcppcose_rkp.so
+    lib64/libkeymaster_messages.so
+    lib64/libsoft_attestation_cert.so
+    lib64/server_configurable_flags.so
 )
 
 die() { echo "ERROR: $*" >&2; exit 1; }
