@@ -86,3 +86,27 @@ adb shell dmesg | grep -iE 'x810|hermes|qseecom|keymint|weaver' > dmesg.txt
 adb pull /tmp/recovery.log
 adb shell logcat -d > logcat.txt
 ```
+
+## Resultado de la compilación en la PC (2026-12-14)
+Compila en fox_16.0 (`twrp_gts9p-bp2a-eng`). Cambios respecto a 8d2c57b:
+- `FOX_USE_NANO_EDITOR` quitado: es obsoleto en fox_16.0 y corta el build.
+- `TW_EXTRA_LANGUAGES` desactivado: la fuente CJK (`wqy-microhei`, 4,9 MB) hacía que
+  recovery.img pesara 111140864 > 109506560. El español solo viene en extra-languages,
+  así que `es-ES.xml` va en `recovery/root/twres/languages/` (usa Roboto, de common/).
+  El kernel solo descomprime gzip/lz4/zstd (`CONFIG_RD_XZ`/`RD_LZMA` no están), y AOSP no
+  ofrece zstd para el ramdisk, así que comprimir más no era opción.
+- **Shim `libx810_decrypt_shim`** (`shim/`): con el orden real de búsqueda
+  (`LD_LIBRARY_PATH=/vendor/lib64:…:/system/lib64`), tres blobs A17 tenían símbolos sin
+  resolver contra las libs A16 del recovery. Como bionic enlaza todo al cargar, eso
+  tumbaba qseecomd/keymint:
+  - `libdmabufheap.so`, `libhardware_legacy.so` → `std::__1::__hash_memory` (libc++ A17).
+    El shim lo implementa con `__murmur2_or_cityhash`, igual que libc++.
+  - `libcppcose_rkp.so` → `MLDSA87_*` (BoringSSL A17). Son stubs que devuelven 0 (fallo);
+    solo los usa RKP.
+  `tools/extract-decrypt-blobs.sh` añade `DT_NEEDED libx810_decrypt_shim.so` con patchelf
+  (`uv tool install patchelf`).
+- Comprobación de símbolos (nm/readelf, orden vendor→system) sobre los 316 ELF del ramdisk:
+  solo quedan sin resolver `system/lib64/libsoftkeymasterdevice.so` y
+  `system/lib64/libpuresoftkeymasterdevice.so` (copias A16 que nadie carga; la de vendor
+  tiene prioridad).
+- Los puntos 3 a 5 de "Sin verificar" siguen pendientes de probar en el dispositivo.

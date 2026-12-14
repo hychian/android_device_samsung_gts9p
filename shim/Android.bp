@@ -1,0 +1,8 @@
+// Symbols missing between the Android 17 vendor blobs and the Android 16
+// recovery system libraries. See x810_decrypt_shim.cpp.
+cc_library_shared {
+    name: "libx810_decrypt_shim",
+    recovery: true,
+    srcs: ["x810_decrypt_shim.cpp"],
+    cflags: ["-Wall", "-Werror"],
+}

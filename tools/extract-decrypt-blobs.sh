@@ -141,7 +141,30 @@ do_extract() {
     chmod 0755 "$ROOT"/system/bin/qseecomd "$ROOT"/system/bin/hermesd \
         "$ROOT"/system/bin/android.hardware.* "$ROOT"/system/bin/vendor.qti.* 2>/dev/null || true
     [ "$miss" -eq 0 ] || die "$miss required file(s) missing: decryption will not work"
+    do_fixups
     echo "Done. Files are ignored by git; run 'git status --ignored' to see them."
+}
+
+# Blobs (Android 17) that use symbols the Android 16 recovery libs lack: link
+# them against shim/libx810_decrypt_shim.so, which provides those symbols.
+SHIM=libx810_decrypt_shim.so
+FIXUPS=(
+    vendor/lib64/libdmabufheap.so      # std::__1::__hash_memory (libc++ A17)
+    vendor/lib64/libhardware_legacy.so # std::__1::__hash_memory (libc++ A17)
+    vendor/lib64/libcppcose_rkp.so     # MLDSA87_* (BoringSSL A17)
+)
+
+do_fixups() {
+    command -v patchelf >/dev/null || die "patchelf not found (e.g. 'uv tool install patchelf')"
+    local f
+    for f in "${FIXUPS[@]}"; do
+        [ -f "$ROOT/$f" ] || continue
+        if patchelf --print-needed "$ROOT/$f" | grep -qx "$SHIM"; then
+            echo "  fix  $f (already)"
+        else
+            patchelf --add-needed "$SHIM" "$ROOT/$f" && echo "  fix  $f (+$SHIM)"
+        fi
+    done
 }
 
 do_check_out() {
