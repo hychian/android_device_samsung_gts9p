@@ -7,3 +7,15 @@ ro.boot.bootdevice=1d84000.ufshc
 ro.secure=0
 ro.debuggable=1
 persist.service.adb.enable=1
+
+# Decryption (LineageOS 24)
+# gatekeeper@1.0-impl loads /vendor/lib64/hw/gatekeeper.mdfpp.so
+ro.hardware.gatekeeper=mdfpp
+# The ROM sets this to true. In recovery it must stay false: if vold ever
+# misses /metadata/vold/metadata_encryption it would wipe every KeyMint key and
+# the ROM could never decrypt /data again.
+ro.crypto.metadata_init_delete_all_keys.enabled=false
+# Format Data must create /data like the ROM does (casefold + project quota)
+external_storage.casefold.enabled=1
+external_storage.projid.enabled=1
+external_storage.sdcardfs.enabled=0

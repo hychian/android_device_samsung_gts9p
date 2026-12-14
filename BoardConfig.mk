@@ -76,7 +76,7 @@ BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := erofs
 TARGET_COPY_OUT_VENDOR := vendor
 BOARD_SUPER_PARTITION_SIZE := 11714691072
 BOARD_SUPER_PARTITION_GROUPS := samsung_dynamic_partitions
-BOARD_SAMSUNG_DYNAMIC_PARTITIONS_PARTITION_LIST := system vendor system_ext vendor_dlkm product odm
+BOARD_SAMSUNG_DYNAMIC_PARTITIONS_PARTITION_LIST := system vendor system_ext vendor_dlkm product odm system_dlkm
 BOARD_SAMSUNG_DYNAMIC_PARTITIONS_SIZE := 11714691072
 
 # Platform
@@ -104,9 +104,21 @@ BOARD_AVB_RECOVERY_ROLLBACK_INDEX := 1
 BOARD_AVB_RECOVERY_ROLLBACK_INDEX_LOCATION := 1
 
 # Hack: prevent anti rollback
+# KeyMint refuses keys whose OS version / patch level is newer than what the
+# booted image reports, so recovery must report >= the ROM (LineageOS 24 =
+# Android 17). OrangeFox's vold writes "upgraded" key blobs to /tmp only, never
+# back to /data or /metadata, so a future value does not touch the ROM's keys.
+PLATFORM_VERSION := 99.87.36
+PLATFORM_VERSION_LAST_STABLE := $(PLATFORM_VERSION)
 PLATFORM_SECURITY_PATCH := 2099-12-31
-VENDOR_SECURITY_PATCH := 2099-12-31
-PLATFORM_VERSION := 16.1.0
+VENDOR_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
+
+# Encryption (LineageOS 24: FBE v2 + metadata encryption, QTI wrapped keys)
+BOARD_USES_METADATA_PARTITION := true
+BOARD_USES_QCOM_FBE_DECRYPTION := true
+TW_INCLUDE_CRYPTO := true
+TW_INCLUDE_RESETPROP := true
+TW_ENABLE_FS_COMPRESSION := true
 
 # TWRP Configuration
 #TW_H_OFFSET := -100

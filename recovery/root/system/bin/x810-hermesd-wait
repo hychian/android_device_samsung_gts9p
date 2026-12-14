@@ -1,0 +1,36 @@
+#!/system/bin/sh
+# x810-hermesd-wait: start Samsung hermesd (Weaver HAL) once /data is unlocked.
+#
+# hermesd keeps its Weaver state in /data/vendor/gatekeeper. That directory is
+# only reachable after vold has mounted /data and unlocked the DE keys, which
+# happens before the PIN is asked for. Weaver is only needed to turn the PIN
+# into the CE key, so waiting here is enough.
+
+GK_DIR=/data/vendor/gatekeeper
+HERMESD=/system/bin/hermesd
+TIMEOUT_S=${X810_HERMESD_TIMEOUT:-300}
+
+log() {
+    echo "x810-hermesd-wait: $*" > /dev/kmsg
+    echo "I:x810-hermesd-wait: $*" >> /tmp/recovery.log
+}
+
+if [ ! -x "$HERMESD" ]; then
+    log "$HERMESD missing: Weaver will not be available"
+    exit 1
+fi
+
+ticks=0
+max_ticks=$((TIMEOUT_S * 5))
+while [ ! -d "$GK_DIR" ]; do
+    if [ "$ticks" -ge "$max_ticks" ]; then
+        log "$GK_DIR not present after ${TIMEOUT_S}s (DE not unlocked?): not starting hermesd"
+        exit 1
+    fi
+    sleep 0.2
+    ticks=$((ticks + 1))
+done
+
+log "$GK_DIR present after $((ticks / 5))s: starting hermesd"
+setprop x810.hermesd.started 1
+exec "$HERMESD" "$GK_DIR"

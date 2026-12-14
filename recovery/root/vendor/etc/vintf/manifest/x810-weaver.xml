@@ -1,0 +1,8 @@
+<!-- SM-X810: Weaver served by hermesd (Samsung S3K250A eSE), as on LineageOS 24 -->
+<manifest version="1.0" type="device">
+    <hal format="hidl">
+        <name>android.hardware.weaver</name>
+        <transport>hwbinder</transport>
+        <fqname>@1.0::IWeaver/default</fqname>
+    </hal>
+</manifest>

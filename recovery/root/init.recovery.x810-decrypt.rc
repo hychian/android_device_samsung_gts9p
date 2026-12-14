@@ -1,0 +1,55 @@
+# SM-X810 (gts9pwifi): extra pieces for decrypting LineageOS 24 /data.
+#
+# Order at runtime:
+#   modules (snvm, smcinvoke, qseecom_proxy, hwkm) -> persist/efs mounted (on fs)
+#   -> prepdecrypt -> qseecomd -> vendor.sys.listeners.registered=true
+#   -> keymint-qti + gatekeeper (twrp-common) + qseecom HIDL service (here)
+#   -> vold: metadata + DE keys -> /data/vendor/gatekeeper appears
+#   -> hermesd (Weaver) -> PIN -> CE keys
+#
+# The binaries and libraries this file starts are NOT in git: see
+# tools/extract-decrypt-blobs.sh.
+
+on init
+    setprop prepdecrypt.loglevel 2
+    # Belt and braces: system.prop already sets it to false.
+    setprop ro.crypto.metadata_init_delete_all_keys.enabled false
+
+on fs
+    # The QTI/Samsung TEE stack (qseecomd listeners, keymint DAK, hermesd)
+    # expects persist and efs at the same paths as in the ROM.
+    mkdir /mnt/vendor 0755 root root
+    mkdir /mnt/vendor/persist 0771 root system
+    mkdir /mnt/vendor/efs 0771 radio system
+    wait /dev/block/by-name/persist
+    mount ext4 /dev/block/by-name/persist /mnt/vendor/persist nosuid nodev noatime
+    wait /dev/block/by-name/efs
+    mount ext4 /dev/block/by-name/efs /mnt/vendor/efs nosuid nodev noatime
+    # Samsung S3K250A eSE (Weaver), created by snvm.ko
+    chown system system /dev/k250a
+    chmod 0660 /dev/k250a
+
+# Samsung keymint (libskeymint10device) talks to the QSEECom HIDL service.
+on property:vendor.sys.listeners.registered=true
+    start x810-qseecom-service
+    start x810-hermesd
+
+service x810-qseecom-service /system/bin/vendor.qti.hardware.qseecom@1.0-service
+    user root
+    group root
+    setenv LD_LIBRARY_PATH /vendor/lib64:/vendor/lib:/system/lib64:/system/lib
+    disabled
+    seclabel u:r:recovery:s0
+
+# hermesd serves android.hardware.weaver@1.0 from the S3K250A eSE and keeps its
+# state in /data/vendor/gatekeeper, which only exists once vold has unlocked the
+# DE keys. The wrapper waits for it and then execs hermesd. The socket is
+# created by init for this service and inherited across the exec.
+service x810-hermesd /system/bin/x810-hermesd-wait
+    user root
+    group root
+    socket hermes_secnvm stream 660 system system
+    setenv LD_LIBRARY_PATH /vendor/lib64:/vendor/lib:/system/lib64:/system/lib
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
