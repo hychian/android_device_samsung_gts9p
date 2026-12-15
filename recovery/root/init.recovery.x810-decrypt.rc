@@ -17,24 +17,63 @@ on init
 
 on fs
     # The QTI/Samsung TEE stack (qseecomd listeners, keymint DAK, hermesd)
-    # expects persist and efs at the same paths as in the ROM.
+    # expects persist, efs, sec_efs and firmware_mnt at the same paths as in the ROM.
     mkdir /mnt/vendor 0755 root root
     mkdir /mnt/vendor/persist 0771 root system
     mkdir /mnt/vendor/efs 0771 radio system
+    mkdir /mnt/vendor/spunvm 0770 system system
+    mkdir /mnt/vendor/firmware_apnhlos 0755 root system
     wait /dev/block/by-name/persist
     mount ext4 /dev/block/by-name/persist /mnt/vendor/persist nosuid nodev noatime
+    mkdir /mnt/vendor/persist/secnvm 0770 system system
+    mkdir /mnt/vendor/persist/spudc 0770 system system
+    mkdir /mnt/vendor/persist/iar_db 0770 system system
     wait /dev/block/by-name/efs
     mount ext4 /dev/block/by-name/efs /mnt/vendor/efs nosuid nodev noatime
+    mkdir /mnt/vendor/efs/DAK 0775 system system
+    wait /dev/block/by-name/sec_efs
+    mount ext4 /dev/block/by-name/sec_efs /efs nosuid nodev noatime
+    wait /dev/block/by-name/apnhlos
+    mount vfat /dev/block/by-name/apnhlos /mnt/vendor/firmware_apnhlos ro shortname=lower,uid=0,gid=1000,dmask=227,fmask=337
+    exec u:r:recovery:s0 -- /system/bin/x810-firmware-link
+    symlink /vendor/firmware_mnt /firmware
     # Samsung S3K250A eSE (Weaver), created by snvm.ko
     chown system system /dev/k250a
     chmod 0660 /dev/k250a
 
-# Samsung keymint (libskeymint10device) talks to the QSEECom HIDL service.
-on property:vendor.sys.listeners.registered=true
+# Start QSEECom HIDL and SPU (sec_nvm + spdaemon) alongside qseecomd, then
+# StrongBox Keymaster 4.0 and hermesd once listeners are up.
+on property:crypto.ready=1 && property:hwservicemanager.ready=true
     start x810-qseecom-service
+    start x810-sec_nvm
+    start x810-spdaemon
+
+on property:vendor.sys.listeners.registered=true
+    start x810-strongbox
     start x810-hermesd
 
 service x810-qseecom-service /system/bin/vendor.qti.hardware.qseecom@1.0-service
+    user root
+    group root
+    setenv LD_LIBRARY_PATH /vendor/lib64:/vendor/lib:/system/lib64:/system/lib
+    disabled
+    seclabel u:r:recovery:s0
+
+service x810-sec_nvm /system/bin/sec_nvm
+    user root
+    group root
+    setenv LD_LIBRARY_PATH /vendor/lib64:/vendor/lib:/system/lib64:/system/lib
+    disabled
+    seclabel u:r:recovery:s0
+
+service x810-spdaemon /system/bin/spdaemon
+    user root
+    group root
+    setenv LD_LIBRARY_PATH /vendor/lib64:/vendor/lib:/system/lib64:/system/lib
+    disabled
+    seclabel u:r:recovery:s0
+
+service x810-strongbox /system/bin/android.hardware.keymaster@4.0-strongbox-service-qti
     user root
     group root
     setenv LD_LIBRARY_PATH /vendor/lib64:/vendor/lib:/system/lib64:/system/lib

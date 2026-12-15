@@ -1,0 +1,17 @@
+diff --git a/Weaver1.cpp b/Weaver1.cpp
+index a2eeaaa..bfd97ff 100644
+--- a/Weaver1.cpp
++++ b/Weaver1.cpp
+@@ -52,8 +52,10 @@ namespace vold {
+ 
+ Weaver::Weaver() {
+     const std::string instance = std::string(::aidl::android::hardware::weaver::IWeaver::descriptor) + "/default";
+-    AIBinder* binder = AServiceManager_waitForService(instance.c_str());
+-    mAidlDevice = ::aidl::android::hardware::weaver::IWeaver::fromBinder(ndk::SpAIBinder(binder));
++    if (AServiceManager_isDeclared(instance.c_str())) {
++        AIBinder* binder = AServiceManager_waitForService(instance.c_str());
++        mAidlDevice = ::aidl::android::hardware::weaver::IWeaver::fromBinder(ndk::SpAIBinder(binder));
++    }
+ 	if (mAidlDevice == nullptr) {
+ 		mDevice = ::android::hardware::weaver::V1_0::IWeaver::getService();
+ 	}

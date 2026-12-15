@@ -1,0 +1,16 @@
+diff --git a/minuitwrp/graphics_drm.cpp b/minuitwrp/graphics_drm.cpp
+index 0cc80f5..eeb3907 100644
+--- a/minuitwrp/graphics_drm.cpp
++++ b/minuitwrp/graphics_drm.cpp
+@@ -1149,7 +1149,10 @@ static GRSurface* drm_init(minui_backend* backend __unused) {
+ static GRSurface* drm_flip(minui_backend* backend __unused) {
+     memcpy(drm_surfaces[current_buffer]->base.data,
+             draw_buf->data, draw_buf->height * draw_buf->row_bytes);
+-    update_plane_fb();
++    // With the CRTC disabled (screen blanked) the driver rejects the plane update
++    // with -EINVAL; skip it. drm_blank(false) sets up the pipeline again on wake.
++    if (!current_blank_state)
++        update_plane_fb();
+     current_buffer = 1 - current_buffer;
+     return draw_buf;
+ }

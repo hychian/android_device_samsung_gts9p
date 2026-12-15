@@ -1,0 +1,33 @@
+#!/system/bin/sh
+# Expose Qualcomm/Samsung TEE firmware files (skeymast, skm, esecomm, ...) from
+# apnhlos into /vendor/firmware_mnt/image without hiding the ramdisk tsp_stm and
+# keyboard_stm subdirectories.
+
+SRC=/mnt/vendor/firmware_apnhlos/image
+DST=/vendor/firmware_mnt/image
+
+if [ ! -d "$SRC" ]; then
+    echo "x810-firmware-link: $SRC not mounted" > /dev/kmsg
+    exit 0
+fi
+
+mkdir -p "$DST"
+linked=0
+for f in "$SRC"/*; do
+    [ -e "$f" ] || continue
+    base=${f##*/}
+    if [ ! -e "$DST/$base" ]; then
+        ln -s "$f" "$DST/$base" && linked=$((linked + 1))
+    fi
+done
+echo "x810-firmware-link: linked $linked firmware entries" > /dev/kmsg
+
+# Fallback in case ueventd ran before vendor ueventd rules created /dev/mem_buf_vm
+mkdir -p /dev/mem_buf_vm
+for n in /dev/qcom,*; do
+    [ -e "$n" ] || continue
+    base=${n##*/}
+    if [ ! -e "/dev/mem_buf_vm/$base" ]; then
+        ln -s "$n" "/dev/mem_buf_vm/$base"
+    fi
+done

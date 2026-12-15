@@ -1,0 +1,16 @@
+firmware_directories /vendor/firmware_mnt/image/
+
+subsystem mem_buf_vm
+    devname uevent_devpath
+    dirname /dev/mem_buf_vm
+
+/dev/mem_buf_vm/*         0444   system     system
+/dev/dma_heap/qcom,*      0444   system     system
+/dev/spcom                0660   system     system
+/dev/spss_utils           0660   system     system
+/dev/k250a                0660   system     system
+/dev/sec_nvm_*            0660   system     system
+/dev/spdaemon_ssr         0660   system     system
+/dev/qseecom              0660   system     drmrpc
+/dev/smcinvoke            0660   system     drmrpc
+/dev/qsee_ipc_irq_spss    0660   system     drmrpc

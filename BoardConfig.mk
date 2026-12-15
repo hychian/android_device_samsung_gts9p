@@ -85,6 +85,7 @@ TARGET_BOARD_PLATFORM := kalama
 QCOM_BOARD_PLATFORMS += kalama
 
 # Recovery
+AB_OTA_UPDATER := false
 BOARD_INCLUDE_RECOVERY_DTBO := true
 TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
 TARGET_USERIMAGES_USE_EXT4 := true
@@ -124,7 +125,7 @@ TW_ENABLE_FS_COMPRESSION := true
 #TW_H_OFFSET := -100
 #TW_Y_OFFSET := 100
 TW_ROTATION := 270
-TW_INCLUDE_NTFS_3G := true
+# TW_INCLUDE_NTFS_3G: quitado (2026-12-15) para ganar espacio; NTFS no hace falta en la tablet
 TW_NO_REBOOT_BOOTLOADER := true
 TW_BRIGHTNESS_PATH := /sys/class/backlight/panel0-backlight/brightness
 TW_MAX_BRIGHTNESS := 395
@@ -166,3 +167,13 @@ FOX_USE_TAR_BINARY := 1
 FOX_USE_SED_BINARY := 1
 FOX_USE_XZ_UTILS := 1
 
+
+# 2026-12-15 (para Build 5)
+# Batería por sysfs (/sys/class/power_supply/battery): sin HAL IHealth, que fallaba cada segundo.
+TW_USE_LEGACY_BATTERY_SERVICES := true
+# Sin almacenamiento adoptado; storage.xml de A17 está en ABX y daba error al leerlo.
+OF_SKIP_DECRYPTED_ADOPTED_STORAGE := 1
+# Sin nano (~300 KB); queda vi de toybox.
+FOX_EXCLUDE_NANO_EDITOR := 1
+# No parchear boot (dm-verity/cifrado forzado) en la primera instalación de OrangeFox.
+OF_DONT_PATCH_ON_FRESH_INSTALLATION := 1

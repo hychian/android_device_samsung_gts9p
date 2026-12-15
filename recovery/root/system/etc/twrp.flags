@@ -1,21 +1,8 @@
 # mount point	    fstype		device			device2			flags
 
-#Mainly for LOS. Oneui still has EROFS
-# Logical f2fs partitions
-system		/system		f2fs						wait,logical,first_stage_mount
-vendor		/vendor		f2fs						wait,logical,first_stage_mount
-product		/product	f2fs						wait,logical,first_stage_mount
-odm		/odm		f2fs						wait,logical,first_stage_mount
-system_ext	/system_ext	f2fs						wait,logical,first_stage_mount
-vendor_dlkm	/vendor_dlkm	f2fs						wait,logical,first_stage_mount
-
-# Logical ext4 partitions
-system		/system         ext4						wait,logical,first_stage_mount
-vendor		/vendor		ext4						wait,logical,first_stage_mount
-product		/product	ext4						wait,logical,first_stage_mount
-odm		/odm		ext4						wait,logical,first_stage_mount
-system_ext	/system_ext	ext4						wait,logical,first_stage_mount
-vendor_dlkm	/vendor_dlkm	ext4						wait,logical,first_stage_mount
+# Particiones lógicas: las define recovery.fstab (erofs en LineageOS 24 y One UI).
+# Las entradas f2fs/ext4 que había aquí dejaban el dispositivo como 'system' sin
+# resolver a /dev/block/mapper/ y nada montaba ("Block device required").
 
 # Symlinked partitions
 /system_image		emmc	/dev/block/bootdevice/by-name/system		flags=backup=0;flashimg;display="System Image";wipeingui
@@ -44,12 +31,12 @@ vendor_dlkm	/vendor_dlkm	ext4						wait,logical,first_stage_mount
 /vendor_boot	emmc		/dev/block/bootdevice/by-name/vendor_boot	flags=backup=1;flashimg;display="Vendor Boot"
 /vbmeta_samsung	emmc		/dev/block/bootdevice/by-name/vbmeta_samsung
 /vbmeta		    emmc		/dev/block/bootdevice/by-name/vbmeta		flags=backup=1;flashimg;display="Vbmeta"
-/linuxroot	    ext4		/dev/block/bootdevice/by-name/linuxroot	flags=backup=0;display="Linux root (Fedora)"
-/vm-bootsys	    ext4		/dev/block/bootdevice/by-name/vm-bootsys
+/linuxroot	    emmc		/dev/block/bootdevice/by-name/linuxroot	flags=backup=0;display="Linux root (imagen pmOS)"
 /imagefv	    emmc		/dev/block/bootdevice/by-name/imagefv
 /efuse		    emmc		/dev/block/bootdevice/by-name/efuse
 /preloader	    emmc		/dev/block/bootdevice/by-name/bootloader
 
 # Removable storage
 /external_sd   auto        /dev/block/mmcblk1p1    /dev/block/mmcblk1    flags=display="Micro SD card";storage;wipeingui;removable
-/usb-otg       vfat        /dev/block/sda1         /dev/block/sda        flags=display="USB-OTG";storage;wipeingui;removable
+# USB: el UFS interno ocupa sda..sdf (sda1 = modemst1), el primer disco USB es sdg.
+/usb-otg       vfat        /dev/block/sdg1         /dev/block/sdg        flags=display="USB-OTG";storage;wipeingui;removable

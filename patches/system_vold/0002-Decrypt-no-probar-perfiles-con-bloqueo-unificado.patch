@@ -1,0 +1,38 @@
+diff --git a/Decrypt.cpp b/Decrypt.cpp
+index 5f2200c..75abed9 100755
+--- a/Decrypt.cpp
++++ b/Decrypt.cpp
+@@ -689,7 +689,33 @@ bool Decrypt_CE_storage(const userid_t user_id, const std::string& secret) {
+ 
+ // /* Decrypt_User_Synth_Pass is the TWRP C++ equivalent to spBasedDoVerifyCredential
+ //  * https://android.googlesource.com/platform/frameworks/base/+/android-8.0.0_r23/services/core/java/com/android/server/locksettings/LockSettingsService.java#1998 */
++// A profile with a unified (tied) lock, such as Android's Private space using the
++// device lock, has a random password encrypted with a keystore key bound to the
++// parent user (<handle>.profile_pwd). This recovery cannot unwrap it, and trying
++// the parent's PIN only adds failed attempts to the profile's Weaver slot.
++static bool Is_Tied_Profile(const userid_t user_id) {
++	char path[PATH_MAX];
++	snprintf(path, sizeof(path), "/data/system_de/%d/spblob", user_id);
++	DIR* dir = opendir(path);
++	if (!dir) return false;
++	bool tied = false;
++	struct dirent* de;
++	while ((de = readdir(dir)) != nullptr) {
++		size_t len = strlen(de->d_name);
++		if (len > 12 && strcmp(de->d_name + len - 12, ".profile_pwd") == 0) {
++			tied = true;
++			break;
++		}
++	}
++	closedir(dir);
++	return tied;
++}
++
+ bool Decrypt_User_Synth_Pass(const userid_t user_id, const std::string& Password) {
++	if (user_id != 0 && Is_Tied_Profile(user_id)) {
++		printf("User %d is a profile with a unified lock (.profile_pwd); not supported, skipping to avoid Weaver failures\n", user_id);
++		return false;
++	}
+ 	printf("Attempting to decrypt user's synthetic password\n");
+ 	bool retval = false;
+ 	void* weaver_key = NULL;

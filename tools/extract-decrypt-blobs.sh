@@ -32,6 +32,16 @@ REQUIRED=(
     lib64/libminkdescriptor.so:vendor/lib64/libminkdescriptor.so
     lib64/libqcbor.so:vendor/lib64/libqcbor.so
     lib64/libsecril-client.so:vendor/lib64/libsecril-client.so
+    lib64/libgpt.so:vendor/lib64/libgpt.so
+    lib64/librpmb.so:vendor/lib64/librpmb.so
+    lib64/libspl.so:vendor/lib64/libspl.so
+    lib64/libssd.so:vendor/lib64/libssd.so
+    lib64/libGPreqcancel.so:vendor/lib64/libGPreqcancel.so
+    lib64/libGPreqcancel_svc.so:vendor/lib64/libGPreqcancel_svc.so
+    lib64/libqisl.so:vendor/lib64/libqisl.so
+    lib64/libdrmtime.so:vendor/lib64/libdrmtime.so
+    lib64/libtime_genoff.so:vendor/lib64/libtime_genoff.so
+    etc/gpfspath_oem_config.xml:vendor/etc/gpfspath_oem_config.xml
     # KeyMint (QTI service + Samsung skeymint)
     bin/hw/android.hardware.security.keymint-service-qti:system/bin/android.hardware.security.keymint-service-qti
     lib64/libskeymint10device.so:vendor/lib64/libskeymint10device.so
@@ -40,6 +50,13 @@ REQUIRED=(
     lib64/vendor.samsung.hardware.keymint-V2-ndk.so:vendor/lib64/vendor.samsung.hardware.keymint-V2-ndk.so
     lib64/libcrypto-v33.so:vendor/lib64/libcrypto-v33.so
     lib64/libbase_shim.so:vendor/lib64/libbase_shim.so
+    # SPU (SPSS) + StrongBox Keymaster 4.0 (needed by keymint spu_init, hwvault and keystore2)
+    bin/sec_nvm:system/bin/sec_nvm
+    bin/spdaemon:system/bin/spdaemon
+    lib64/libmdmdetect.so:vendor/lib64/libmdmdetect.so
+    bin/hw/android.hardware.keymaster@4.0-strongbox-service-qti:system/bin/android.hardware.keymaster@4.0-strongbox-service-qti
+    lib64/libqtikeymaster4.so:vendor/lib64/libqtikeymaster4.so
+    lib64/libkeymasterutils.so:vendor/lib64/libkeymasterutils.so
     # Gatekeeper (AOSP HIDL service + Samsung mdfpp HAL)
     bin/hw/android.hardware.gatekeeper@1.0-service:system/bin/android.hardware.gatekeeper@1.0-service
     lib64/hw/android.hardware.gatekeeper@1.0-impl.so:vendor/lib64/hw/android.hardware.gatekeeper@1.0-impl.so
@@ -139,6 +156,7 @@ do_extract() {
         fi
     done
     chmod 0755 "$ROOT"/system/bin/qseecomd "$ROOT"/system/bin/hermesd \
+        "$ROOT"/system/bin/sec_nvm "$ROOT"/system/bin/spdaemon \
         "$ROOT"/system/bin/android.hardware.* "$ROOT"/system/bin/vendor.qti.* 2>/dev/null || true
     [ "$miss" -eq 0 ] || die "$miss required file(s) missing: decryption will not work"
     do_fixups
@@ -172,7 +190,8 @@ do_check_out() {
     local r=$out/recovery/root
     [ -d "$r/system/bin" ] || die "usage: $0 check-out <OUT> (e.g. out/target/product/gts9p)"
     local f n bad=0
-    for f in "$r"/system/bin/qseecomd "$r"/system/bin/hermesd "$r"/system/bin/android.hardware.* \
+    for f in "$r"/system/bin/qseecomd "$r"/system/bin/hermesd "$r"/system/bin/sec_nvm \
+             "$r"/system/bin/spdaemon "$r"/system/bin/android.hardware.* \
              "$r"/system/bin/vendor.qti.* "$r"/vendor/lib64/*.so "$r"/vendor/lib64/hw/*.so; do
         [ -f "$f" ] || continue
         for n in $(readelf -d "$f" 2>/dev/null | sed -n 's/.*Shared library: \[\(.*\)\]/\1/p'); do
