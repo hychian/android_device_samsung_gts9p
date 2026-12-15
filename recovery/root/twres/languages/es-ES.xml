@@ -393,6 +393,7 @@
 		<string name="decrypting_user_fbe">Intentando descifrar FBE para el usuario {1}...</string>
 		<string name="decrypt_user_success_fbe">Usuario {1} descifrado correctamente</string>
 		<string name="decrypt_user_fail_fbe">Error al descifrar el usuario {1}</string>
+		<string name="decrypt_user_tied_fbe">Usuario {1}: perfil con el bloqueo del dispositivo (Espacio privado), se omite</string>
 		<string name="decrypt_data_user">Usuario seleccionado</string>
 		<string name="data_users">Usuarios</string>
 

@@ -7,8 +7,10 @@
 #   tools/extract-decrypt-blobs.sh adb             # from the running ROM, over adb
 #   tools/extract-decrypt-blobs.sh dir <VENDOR>    # from a vendor tree, e.g. $OUT/vendor
 #                                                  # or a mounted vendor.img
-#   tools/extract-decrypt-blobs.sh check-out <OUT> # after the build: every NEEDED
-#                                                  # library present in the ramdisk?
+#   tools/extract-decrypt-blobs.sh check-out <OUT> # after the build: every NEEDED library and
+#                                                  # every symbol present in the ramdisk?
+#   tools/extract-decrypt-blobs.sh compare <VENDOR> # which files differ between a new
+#                                                  # ROM build and the recovery? (copies nothing)
 #   tools/extract-decrypt-blobs.sh clean           # remove the extracted files
 #
 # Take the files from the SAME LineageOS build that is installed on the tablet.
@@ -203,6 +205,39 @@ do_check_out() {
     done
     if [ "$bad" -ne 0 ]; then die "check-out: $bad missing"; fi
     echo "check-out: every NEEDED library is in the ramdisk"
+    # Symbols too: a newer LineageOS can need libc++/BoringSSL symbols that the
+    # Android 16 recovery lacks (that is why the shim exists).
+    python3 -I "$TREE/tools/check-decrypt-symbols.py" "$out" || die "check-out: unresolved symbols"
+}
+
+# After a new LineageOS build: does the recovery need new decrypt files?
+# Exit 0 = identical, 1 = something changed (re-extract with "dir" and rebuild).
+do_compare() {
+    local src=$1 e rel dst n_same=0 n_diff=0 n_gone=0
+    [ -d "$src/bin" ] && [ -d "$src/lib64" ] || die "$src does not look like a vendor tree (bin/, lib64/)"
+    cmp_one() { # <vendor-relative> <recovery/root-relative>
+        local a=$src/$1 b=$ROOT/$2
+        if [ ! -f "$a" ]; then
+            [ -f "$b" ] && { echo "  GONE $1 (not in the new vendor)"; n_gone=$((n_gone + 1)); }
+            return 0
+        fi
+        if [ ! -f "$b" ]; then echo "  NEW  $1 (recovery has none)"; n_diff=$((n_diff + 1)); return 0; fi
+        # libs patched by do_fixups differ by the added NEEDED: compare without it
+        if printf '%s\n' "${FIXUPS[@]}" | grep -qx "$2"; then
+            local t; t=$(mktemp); cp -f "$a" "$t"
+            command -v patchelf >/dev/null && patchelf --add-needed "$SHIM" "$t"
+            if cmp -s "$t" "$b"; then n_same=$((n_same + 1)); else echo "  DIFF $1"; n_diff=$((n_diff + 1)); fi
+            rm -f "$t"; return 0
+        fi
+        if cmp -s "$a" "$b"; then n_same=$((n_same + 1)); else echo "  DIFF $1"; n_diff=$((n_diff + 1)); fi
+    }
+    for e in "${REQUIRED[@]}"; do cmp_one "${e%%:*}" "${e#*:}"; done
+    for rel in "${OPTIONAL[@]}"; do cmp_one "$rel" "vendor/$rel"; done
+    echo "compare: $n_same identical, $n_diff changed/new, $n_gone gone"
+    if [ $((n_diff + n_gone)) -ne 0 ]; then
+        echo "-> re-extract: $0 dir $src ; rebuild the recovery ; check-out"
+        return 1
+    fi
 }
 
 do_clean() {
@@ -217,6 +252,7 @@ case "${1:-}" in
     adb) do_extract adb ;;
     dir) [ -n "${2:-}" ] || die "usage: $0 dir <VENDOR>"; do_extract dir "$(readlink -f "$2")" ;;
     check-out) do_check_out "${2:-}" ;;
+    compare) [ -n "${2:-}" ] || die "usage: $0 compare <VENDOR>"; do_compare "$(readlink -f "$2")" ;;
     clean) do_clean ;;
     *) sed -n '2,15p' "$0"; exit 1 ;;
 esac

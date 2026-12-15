@@ -1,0 +1,31 @@
+diff --git a/partitionmanager.cpp b/partitionmanager.cpp
+index 388c18e..ba603ea 100755
+--- a/partitionmanager.cpp
++++ b/partitionmanager.cpp
+@@ -2410,6 +2410,26 @@ int TWPartitionManager::Decrypt_Device(string Password, int user_id) {
+ 						continue;
+ 
+ 					int tmp_user_id = atoi((*iter).userId.c_str());
++					// Profiles with a unified lock (Private space using the device lock) keep a
++					// <handle>.profile_pwd; vold skips them, so say so instead of "Failed".
++					bool tied_profile = false;
++					std::string spblob_dir = "/data/system_de/" + (*iter).userId + "/spblob";
++					DIR* sp_dir = opendir(spblob_dir.c_str());
++					if (sp_dir) {
++						struct dirent* sp_de;
++						while ((sp_de = readdir(sp_dir)) != NULL) {
++							std::string fn = sp_de->d_name;
++							if (fn.size() > 12 && fn.compare(fn.size() - 12, 12, ".profile_pwd") == 0) {
++								tied_profile = true;
++								break;
++							}
++						}
++						closedir(sp_dir);
++					}
++					if (tied_profile) {
++						gui_msg(Msg("decrypt_user_tied_fbe=User {1}: profile with the device lock (Private space), skipped")(tmp_user_id));
++						continue;
++					}
+ 					gui_msg(Msg("decrypting_user_fbe=Attempting to decrypt FBE for user {1}...")(tmp_user_id));
+ 					if (android::keystore::Decrypt_User(tmp_user_id, Password) ||
+ 					(Password != "!" && android::keystore::Decrypt_User(tmp_user_id, "!"))) { // "!" means default password
