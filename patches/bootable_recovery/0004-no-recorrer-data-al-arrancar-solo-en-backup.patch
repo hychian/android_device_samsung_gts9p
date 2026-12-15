@@ -1,0 +1,56 @@
+diff --git a/partition.cpp b/partition.cpp
+index 1914cf4..4699538 100644
+--- a/partition.cpp
++++ b/partition.cpp
+@@ -3257,6 +3257,11 @@ bool TWPartition::Restore_Image(PartitionSettings *part_settings) {
+ 	return true;
+ }
+ 
++// Walking every file of /data to size it takes ~12 s cold on the SM-X810 (about
++// a million files) and ran at boot and again after the PIN. Only a backup needs
++// the exact figure; elsewhere the statfs value is enough. Run_Backup sets this.
++bool tw_full_data_size_scan = false;
++
+ bool TWPartition::Update_Size(bool Display_Error) {
+ 	bool ret = false, Was_Already_Mounted = false, ro = false;
+ 	
+@@ -3297,11 +3302,14 @@ bool TWPartition::Update_Size(bool Display_Error) {
+ 
+ 	if (Has_Data_Media) {
+ 		if (Mount(Display_Error)) {
+-			Used = backup_exclusions.Get_Folder_Size(Mount_Point);
++			if (tw_full_data_size_scan) {
++				Used = backup_exclusions.Get_Folder_Size(Mount_Point);
++			} // else keep Used from statfs/df above (approximate, includes /data/media)
+ 			Backup_Size = Used;
+ 			int bak = (int)(Used / 1048576LLU);
+ 			int fre = (int)(Free / 1048576LLU);
+-			LOGINFO("Data backup size is %iMB, free: %iMB.\n", bak, fre);
++			LOGINFO("Data backup size is %iMB, free: %iMB (%s).\n", bak, fre,
++				tw_full_data_size_scan ? "folder scan" : "statfs, approximate");
+ 		} else {
+ 			if (!Was_Already_Mounted)
+ 				UnMount(false);
+diff --git a/partitionmanager.cpp b/partitionmanager.cpp
+index ba603ea..a4cbae4 100755
+--- a/partitionmanager.cpp
++++ b/partitionmanager.cpp
+@@ -129,6 +129,7 @@ using android::fs_mgr::FstabEntry;
+ using android::fs_mgr::MetadataBuilder;
+ 
+ extern bool datamedia;
++extern bool tw_full_data_size_scan; // partition.cpp
+ std::vector<users_struct> Users_List;
+ 
+ std::string additional_fstab = "/etc/additional.fstab";
+@@ -1272,7 +1273,10 @@ int TWPartitionManager::Run_Backup(bool adbbackup) {
+ 	part_settings.adbbackup = adbbackup;
+ 	time(&total_start);
+ 
++	// The backup needs the real size of /data: walk it here only.
++	tw_full_data_size_scan = true;
+ 	Update_System_Details();
++	tw_full_data_size_scan = false;
+ 
+ 	if (!Mount_Current_Storage(true))
+ 		return false;

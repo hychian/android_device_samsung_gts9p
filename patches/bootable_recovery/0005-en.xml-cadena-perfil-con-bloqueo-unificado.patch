@@ -1,0 +1,12 @@
+diff --git a/gui/theme/common/languages/en.xml b/gui/theme/common/languages/en.xml
+index d798317..cd6b0ed 100644
+--- a/gui/theme/common/languages/en.xml
++++ b/gui/theme/common/languages/en.xml
+@@ -366,6 +366,7 @@
+ 		<string name="decrypting_user_fbe">Attempting to decrypt FBE for user {1}...</string>
+ 		<string name="decrypt_user_success_fbe">User {1} Decrypted Successfully</string>
+ 		<string name="decrypt_user_fail_fbe">Failed to decrypt user {1}</string>
++		<string name="decrypt_user_tied_fbe">User {1}: profile with the device lock (Private space), skipped</string>
+ 		<string name="decrypt_data_user">Selected user</string>
+ 		<string name="data_users">Users</string>
+ 
